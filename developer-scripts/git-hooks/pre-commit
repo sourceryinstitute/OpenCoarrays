@@ -81,7 +81,7 @@ fi
 # If there is a file that does not end with a newline, print its name and fail.
 for f in $(git diff-index --name-status --cached $against | grep -v ^D | cut -c3-); do
     if [[ "$f" =~ ([.](h|m|c|rb|sh|py|txt|md|f90|F90|cmake|x64|csh|txt)|makefile|Makefile)$ ]] ||
-       head -n 1 | grep '^#!/'; then
+       head -n 1 "$f" | grep '^#!/' >/dev/null; then
 	if ! ends_with_newline "$f"; then
 	    echo "No newline at end of file: $f"
 	    echo ""
