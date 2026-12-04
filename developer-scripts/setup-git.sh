@@ -64,9 +64,10 @@ for f in "$gitroot/developer-scripts/git-hooks/"*; do
 done
 
 if [[ $global -eq 1 ]]; then
-    # A template dir this script did not set up belongs to the user: leave it alone
-    templatedir="$(git config --global --get init.templatedir || true)"
-    if [[ -e "$HOME/.git_template" && "$templatedir" != "$HOME/.git_template" ]]; then
+    # A template dir this script did not set up belongs to the user: leave it alone.
+    # Ownership is recorded in its own key, since init.templatedir may be the user's.
+    owned_template="$(git config --global --get opencoarrays.templatedir || true)"
+    if [[ -e "$HOME/.git_template" && "$owned_template" != "$HOME/.git_template" ]]; then
 	echo "Aborting global git hooks installation since user appears to already have a $HOME/.git_template directory"
 	exit 1
     fi
@@ -76,4 +77,5 @@ if [[ $global -eq 1 ]]; then
 	cp "$f" "$HOME/.git_template/hooks/"
     done
     git config --global init.templatedir "$HOME/.git_template"
+    git config --global opencoarrays.templatedir "$HOME/.git_template"
 fi
