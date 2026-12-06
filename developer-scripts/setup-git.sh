@@ -22,7 +22,7 @@ if [[ "$#" -ge 1 ]]; then
     if [[ "$1" == "--global" ]]; then
 	global=1
 	echo "WARNING: Settings will be applied globally. This may over-write some of your global git settings."
-	read -p -r "Press Ctrl-C to abort, and try again without \`--global\` or press any key to contibue"
+	read -r -p "Press Ctrl-C to abort, and try again without \`--global\` or press any key to contibue"
     else
 	echo "Usage: $0 [--global] [--help]"
 	echo ""
@@ -51,18 +51,23 @@ git config ${flags:-} core.whitespace trailing-space,space-before-tab,blank-at-e
 
 git config ${flags:-} apply.whitespace fix
 
-git config ${flags:-} color.diff.whitespace red reverse
+# --replace-all also collapses duplicate entries left by older versions of this script
+git config ${flags:-} --replace-all color.diff.whitespace "red reverse"
 
 gitroot="$(git rev-parse --show-toplevel)"
 echo "WARNING: About to install and overwrite project level githooks in $gitroot/.git/hooks"
 read -r -p "Press Ctrl-C to abort or any key to continue"
+mkdir -p "$gitroot/.git/hooks"
 for f in "$gitroot/developer-scripts/git-hooks/"*; do
     echo "Copying $f"
     cp "$f" "$gitroot/.git/hooks/"
 done
 
 if [[ $global -eq 1 ]]; then
-    if [ -e "$HOME/.git_template" ]; then
+    # A template dir this script did not set up belongs to the user: leave it alone.
+    # Ownership is recorded in its own key, since init.templatedir may be the user's.
+    owned_template="$(git config --global --get opencoarrays.templatedir || true)"
+    if [[ -e "$HOME/.git_template" && "$owned_template" != "$HOME/.git_template" ]]; then
 	echo "Aborting global git hooks installation since user appears to already have a $HOME/.git_template directory"
 	exit 1
     fi
@@ -72,4 +77,5 @@ if [[ $global -eq 1 ]]; then
 	cp "$f" "$HOME/.git_template/hooks/"
     done
     git config --global init.templatedir "$HOME/.git_template"
+    git config --global opencoarrays.templatedir "$HOME/.git_template"
 fi
